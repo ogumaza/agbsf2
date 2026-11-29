@@ -25,8 +25,9 @@ Detection finds the mixer's channel handler by its code. It names the build
 from the game's code and checks the build's routines by their first
 instructions. It reads the bank's address from the game's call of the
 routine that loads the bank. A table of builds gives the facts of each game:
-the routines, the mixer's rate, the most music channels and the game's
-set-up.
+the routines, the bank, the mixer's rate, the most music channels and the
+game's set-up. A GSF set's stub loads the bank itself, and the set's trim
+zeroes the game's call. The bank's address then comes from the table.
 
 ## The game's set-up and the frame
 
@@ -67,8 +68,8 @@ relative note of 0 plays a sample at 8,363 Hz.
 
 ## The bank
 
-The bank starts with a 4-byte header: a byte that the driver doesn't read
-(0x21), the version (1), the count of instruments and the count of songs. A
+The bank starts with a 4-byte header: two bytes that the driver doesn't read
+(0x21 and the version, 1), the count of instruments and the count of songs. A
 word follows for each song: its offset from the bank. The instruments come
 next, each of `(length + 0x7F) & ~3` bytes:
 
@@ -122,15 +123,38 @@ The manager starts a song with its start routine (0x0802CBE8). The routine
 sets the music volume to 0 and starts the song, and the vertical count then
 raises the volume by `ceil(210 / frames)` a frame. The game passes 64 frames,
 so the volume rises by 4 a frame and reaches 210 after 53 frames. Song 6 gets
-1 frame and starts at 210. The jingle routine (0x0802CC7C) starts song 5 with
-flag 0x100: the driver saves the place of the song that plays, plays the
-jingle once, then resumes the saved song where it was. A jingle that starts
-with no song before it stops at its end. A song that isn't a jingle loops to
-its restart order after its last order, without end.
+1 frame and starts at 210. The driver's play of a song sets up its channels
+for about 140 of the frame's 228 lines. The title screen (song 10) and the
+story screens (song 3) call the start shortly before the vertical count, which
+then comes during the play. That vertical count takes the first step of the
+volume before the song's first frame. The song's first frame then plays at 8
+of 256. A level starts its song at the end of its set-up, at a line that
+depends on the play before it. In a play from the boot, songs 0, 2, 8 and 11
+start late enough in the frame that the vertical count comes during the play,
+and they take the step too. Songs 1, 4, 7 and 9 start earlier: the play ends
+before the vertical count, and their first frame plays at 4. The jingle
+routine (0x0802CC7C) starts song 5 with flag 0x100: the driver saves the place
+of the song that plays, plays the jingle once, then resumes the saved song
+where it was. A jingle that starts with no song before it stops at its end. A
+song that isn't a jingle loops to its restart order after its last order,
+without end.
+
+The game's first music after power-on starts with a click. The driver
+converts the mixer's sums to bytes through a clip table of 256 entries a
+music channel, and the game gives every clip table the same address. The
+driver's init makes a table for 4 channels, and every song has 6. The first
+play after power-on points the mixer at the centre of the new table, then
+writes the new table over the old one from the top down. Until it reaches the
+centre, the entry there is 127, the top of the old table. At the title, the
+vertical count comes while the play writes the table, and its frame with none
+of the song plays that entry: 224 bytes of 127, a frame at full scale. The
+title's song 10 is therefore the only song with the click, and only at the
+first start after power-on. Every later start finds a table of the same size
+and plays 0 there.
 
 `agbsf2` converts each song as the manager starts it. A song fades in over 53
 frames, song 6 starts at the full music volume, and the jingle plays once and
-ends.
+ends. The conversion of song 10 has no click.
 
 The game starts song 6 from three states of the player (0x0800D908,
 0x080223EA and 0x08025F3E). Each state moves to a level or a screen 120 frames

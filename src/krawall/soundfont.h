@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Krawall's SoundFont builder, from agblib.
+// Krawall's set of instruments, from ntdlib, and the SoundFont file of it, from agblib.
 
 #pragma once
 
@@ -9,6 +9,7 @@
 namespace agbsf2::krawall
 {
 
-using agblib::sequence_export::krawall::InstrumentSet;
+using agblib::sequence_export::krawall::SoundFontOf;
+using ntdlib::sequence_export::krawall::InstrumentSet;
 
 } // namespace agbsf2::krawall

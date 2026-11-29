@@ -35,7 +35,7 @@ class KrawallMusic : public Music
 public:
     // Keeps a reference to `rom`. The ROM has to outlive this.
     KrawallMusic(const Rom& rom, DriverInfo info)
-        : Music("Krawall", info.log, info.warnings), rom_(info.unpacked ? *info.unpacked : rom), info_(std::move(info))
+        : Music("Krawall", info.log, info.warnings), rom_(ModulesRom(rom, info)), info_(std::move(info))
     {
     }
 
@@ -76,7 +76,7 @@ public:
 
     bool WriteSharedSoundfont(const std::string& path, std::string& error) override
     {
-        agblib::sequence_export::agb::Sf2File f = shared_->Build(rom_, info_);
+        agblib::sequence_export::agb::Sf2File f = SoundFontOf(*shared_, rom_, info_);
         return WriteSoundfont(f, rom_, path, error);
     }
 

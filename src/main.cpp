@@ -14,11 +14,14 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
+#include "ntdlib/sequence_export/frame.h"
 #include "xsflib/cli/tool.h"
 #include "xsflib/console.h"
+#include "xsflib/known_bugs.h"
 #include "xsflib/text.h"
 
 #include "files.h"
@@ -82,7 +85,13 @@ void Usage(FILE* f)
                  "                        cuts it off there. A note that another track cuts off\n"
                  "                        still fades out\n"
                  "      --frame-timing    put each event on the frame the game plays it in,\n"
-                 "                        rather than on the song's beat\n"
+                 "                        rather than on the song's beat\n",
+                 kProgramName, AGBSF2_VERSION, kProgramName);
+
+    // The help lines of the converters' frame, the same in every converter.
+    using ntdlib::sequence_export::kFixDriverBugsHelp;
+    std::fwrite(kFixDriverBugsHelp.data(), 1, kFixDriverBugsHelp.size(), f);
+    std::fprintf(f,
                  "      --dump            also write a text listing of each song's sequence data\n"
                  "      --info            print each driver's detected tables and songs, then\n"
                  "                        exit\n"
@@ -159,8 +168,7 @@ void Usage(FILE* f)
                  "      --trace-frames N  frames to trace (default: 3000)\n"
                  "  -q, --quiet           only print warnings and errors\n"
                  "  -h, --help            show this help\n"
-                 "      --version         show the version\n",
-                 kProgramName, AGBSF2_VERSION, kProgramName);
+                 "      --version         show the version\n");
 }
 
 struct Options
@@ -174,6 +182,11 @@ struct Options
     bool tracks_given = false; // a -t has replaced the default of every track
     int trace_song = -1;
     long long trace_frames = 3000;
+
+    // How the conversions play the known bugs of the game's driver, from --fix-driver-bugs (xsflib/known_bugs.h). No
+    // GBA conversion has a fix yet: Engine Software's power-on click is a frame that MIDI and SoundFont can't express,
+    // and every conversion leaves it out. The setting goes into the conversions' settings with the first fix.
+    xsflib::KnownBugSetting known_bugs = xsflib::KnownBugSetting::kFollowMode;
 };
 
 // Prints an error about the options, after the program's name.
@@ -403,6 +416,10 @@ std::optional<int> ParseArgs(const std::vector<std::string>& args, Options& o)
         else if (a == "--frame-timing")
         {
             o.convert.frame_timing = true;
+        }
+        else if (a == "--fix-driver-bugs")
+        {
+            o.known_bugs = xsflib::KnownBugSetting::kFix;
         }
         else if (a == "--dump")
         {

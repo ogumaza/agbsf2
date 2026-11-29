@@ -405,6 +405,7 @@ Each file's results go in a folder next to it, as above.
 | `--voice-channels` | MP2K only: a MIDI channel for each of the driver's sound channels instead of each track. Notes then stop where the game cuts them off, but the notes of a track move between channels (see [MIDI from MP2K](#midi-from-mp2k)) |
 | `--psg-exclusive` | MP2K only: an exclusive class for each PSG channel in the SoundFont. A track's next note on a PSG channel then ends the slow release of the note before it. The game cuts that note off there too. A note that another track cuts off still fades out (see [SoundFont from MP2K](#soundfont-from-mp2k)) |
 | `--frame-timing` | put each event on the frame the game plays it in, rather than on the song's beat (see [Output](#output)) |
+| `--fix-driver-bugs` | fix the known bugs of the game's sound driver (default: convert them as the game plays them). No GBA driver has a known bug that the option changes yet: Engine Software's click before the first music is a frame that MIDI and SoundFont can't express, and every conversion leaves it out (see [Engine Software's driver](#engine-softwares-driver-1)) |
 | `--dump` | also write a text listing of every command of each song (`NAME_NN.txt`) |
 | `--info` | print each driver found, with its tables and a list of its songs, then exit. The track count, length and loop reflect the current conversion options. A song that the game plays in two versions gets a line for each |
 | `--driver NAME` | use only `konami`, `rare`, `quintet`, `rd1`, `rd2`, `alphadream`, `brownie`, `ubimilan`, `logikstate`, `webfoot`, `frontline_mod`, `frontline_xm`, `engine_software`, `krawall` or `mp2k`, instead of every driver detection finds |
@@ -2175,8 +2176,8 @@ SoundFonts.
   clips the sum of the channels. Every song but 0, 5 and 6 reaches the clip at
   times. A SoundFont player interpolates and plays the same samples more
   cleanly, with less sound near the top of the mixer's band and none of its
-  images above 6.7 kHz. Played by FluidSynth 2.6.2, five songs of *The Santa
-  Clause 3* are within 1 dB of what mGBA 0.11.0 plays in 93.9% of the 50 ms
+  images above 6.7 kHz. Played by FluidSynth 2.6.2, six songs of *The Santa
+  Clause 3* are within 1 dB of what mGBA 0.11.0 plays in 95.6% of the 50 ms
   windows. FluidSynth rendered them with its reverb and chorus on. It applies
   0.4 of the attenuation of a zone, and it plays every note 1.5 dB louder than
   the SoundFont specifies (see [FluidSynth](#fluidsynth)).
@@ -2187,10 +2188,14 @@ SoundFonts.
   envelope and the fade-out in steps of a tick, as the driver does. The
   SoundFont alone plays each instrument at a steady level (see [SoundFont from
   Engine Software's driver](#soundfont-from-engine-softwares-driver)).
-* **Fade-in.** The conversion starts the ramp of the music volume a frame
-  later than the game does. In a song's first 53 frames, the music volume is
-  therefore one step of 4/256 below the game's. Songs 5 and 6 start at 210
-  of 256 at once and aren't affected.
+* **Fade-in.** Each level song fades in as a level of the game starts it in a
+  play from the boot. Another play can start a level song with its fade-in one
+  step of 4/256 ahead or behind.
+* **Start of song 10.** The game's first music after power-on, song 10 at the
+  title, starts with one frame at full scale (a click of 16.7 ms) from a fault
+  of the driver. The game clicks only once a power-on: a later start of song 10
+  plays that frame silent. The conversion starts at the song's first frame,
+  with or without `--fix-driver-bugs`.
 
 ### FluidSynth
 

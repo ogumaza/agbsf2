@@ -11,6 +11,7 @@
 #include "agblib/agb/files.h"
 #include "agblib/testing/agb_cart.h"
 #include "agblib/testing/krawall_cart.h"
+#include "ntdlib/testing/krawall_files.h"
 #include "seqlib/testing/check.h"
 
 #include "driver_tests.h"
@@ -26,7 +27,7 @@ using agblib::agb::Utf8;
 using agblib::testing::agb_files::ReadAll;
 using agblib::testing::agb_files::TempPath;
 using agblib::testing::krawall_cart::Cart;
-using agblib::testing::krawall_cart::LoopingCells;
+using ntdlib::testing::krawall_files::LoopingCells;
 
 // --dump lists the header, the orders and the rows, --trace gives the records that change each frame, and Music names
 // Krawall.

@@ -12,5 +12,6 @@ namespace agbsf2::krawall
 using agblib::krawall::DetectDriver;
 using agblib::krawall::DriverInfo;
 using agblib::krawall::DriverOverrides;
+using agblib::krawall::ModulesRom;
 
 } // namespace agbsf2::krawall
