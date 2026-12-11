@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 cmake_minimum_required(VERSION 3.20)
-project(agbsf2 VERSION 1.12.1 LANGUAGES CXX)
+project(agbsf2 VERSION 1.13.0 LANGUAGES CXX)
 
 # The name of the macOS droplet app.
 set(AGBSF2_APP_NAME Agbsf2)
@@ -21,8 +21,8 @@ option(AGBSF2_BUILD_TESTS "Build and register the tests" ON)
 # seqlib writes the MIDI files and SoundFonts. It comes first. xsflib then uses it in place of the copy in the xsflib
 # submodule. agbsf2 uses the console code and the common files of xsflib. The GBA module of agblib uses the xsflib PSF
 # container. That container decompresses the programs without zlib. ntdlib is the Nintendo console library that agblib
-# builds on. agblib is the GBA sound library. It contains the ROM and GSF reader and all fourteen sound drivers, with
-# their conversions.
+# builds on. agblib is the GBA sound library. It contains the ROM and GSF reader and the sound drivers, with their
+# conversions.
 set(NTDLIB_SEQUENCE_EXPORT ON)
 set(AGBLIB_SEQUENCE_EXPORT ON)
 xsflib_add_libraries(seqlib xsflib ntdlib agblib)
@@ -44,6 +44,7 @@ add_library(agbsf2_core STATIC
     src/frontline_mod/music.cpp
     src/frontline_xm/music.cpp
     src/engine_software/music.cpp
+    src/gax/music.cpp
 )
 target_include_directories(agbsf2_core PUBLIC src)
 target_link_libraries(agbsf2_core PUBLIC seqlib::seqlib agblib::sequence_export_mp2k agblib::sequence_export_konami
@@ -52,7 +53,7 @@ target_link_libraries(agbsf2_core PUBLIC seqlib::seqlib agblib::sequence_export_
                       agblib::sequence_export_rd1 agblib::sequence_export_alphadream
                       agblib::sequence_export_logikstate agblib::sequence_export_webfoot
                       agblib::sequence_export_frontline_mod agblib::sequence_export_frontline_xm
-                      agblib::sequence_export_engine_software)
+                      agblib::sequence_export_engine_software agblib::sequence_export_gax)
 
 # The warnings of agbsf2's targets. xsflib_project's options keep the floats the same on every platform.
 if(MSVC)
@@ -86,7 +87,7 @@ if(AGBSF2_BUILD_TESTS)
                                 tests/mp2k_test.cpp tests/rd2_test.cpp tests/brownie_test.cpp tests/krawall_test.cpp
                                 tests/ubimilan_test.cpp tests/logikstate_test.cpp tests/webfoot_test.cpp
                                 tests/frontline_mod_test.cpp tests/frontline_xm_test.cpp
-                                tests/engine_software_test.cpp)
+                                tests/engine_software_test.cpp tests/gax_test.cpp)
     target_link_libraries(agbsf2_tests PRIVATE agbsf2_core agblib::testing)
     add_test(NAME agbsf2_tests COMMAND agbsf2_tests)
 

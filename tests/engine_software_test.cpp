@@ -36,12 +36,10 @@ void TestSongs()
     Rom rom;
     rom.Assign(cart::Image(build));
     const std::unique_ptr<Music> music = MakeMusic(rom, cart::TestInfo(rom, build));
-    std::string error;
 
     const SongReport report = music->InspectSong(0, ConvertSettings());
     const SongReport jingle = music->InspectSong(1, ConvertSettings());
     const TraceResult trace = TraceText(*music, 0, 2);
-    const bool listed = music->DumpSong(0, "unused.txt", error);
 
     SEQLIB_CHECK(music->Log().front() == "Engine Software's driver");
     SEQLIB_CHECK_EQ(music->SongCount(), 3);
@@ -53,8 +51,7 @@ void TestSongs()
     SEQLIB_CHECK(trace.traced && trace.warnings.empty());
     SEQLIB_CHECK(trace.text.starts_with("0 g 00010001038c000400f300\n"));
     SEQLIB_CHECK(trace.text.find("\n0 c0 ") != std::string::npos);
-    SEQLIB_CHECK(!listed);
-    SEQLIB_CHECK(error == "no listing of this driver's songs");
+    CheckNoListing(*music, 0);
 }
 
 } // namespace

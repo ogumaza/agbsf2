@@ -14,6 +14,7 @@
 #include "agblib/engine_software/driver.h"
 #include "agblib/frontline_mod/driver.h"
 #include "agblib/frontline_xm/driver.h"
+#include "agblib/gax/driver.h"
 #include "agblib/sequence_export/agb/settings.h"
 
 #include "program.h"
@@ -41,6 +42,7 @@ enum class Driver
     kFrontlineMod,
     kFrontlineXm,
     kEngineSoftware,
+    kGax,
 };
 
 // The highest volume that --music-volume accepts, in 64ths: the top of the mixers of Logik State's builds for GBAMOD30
@@ -295,5 +297,16 @@ std::unique_ptr<Music> OpenMusic(const Rom& rom, const Overrides& overrides, std
 std::unique_ptr<Music> MakeMusic(const Rom& rom, agblib::engine_software::DriverInfo info);
 
 } // namespace engine_software
+
+namespace gax
+{
+
+std::unique_ptr<Music> OpenMusic(const Rom& rom, const Overrides& overrides, std::string& error);
+
+// Returns the Music of the engine that `info` describes. OpenMusic() returns it after detection. The tests make one
+// from synthetic data.
+std::unique_ptr<Music> MakeMusic(const Rom& rom, agblib::gax::DriverInfo info);
+
+} // namespace gax
 
 } // namespace agbsf2

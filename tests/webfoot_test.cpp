@@ -132,14 +132,12 @@ void TestSongs()
 
     const SongReport report = music->InspectSong(1, ConvertSettings());
     const TraceResult trace = TraceText(*music, 1, 1);
-    const bool listed = music->DumpSong(1, "unused.txt", error);
 
     SEQLIB_CHECK_EQ(report.address, kSongs + 20);
     SEQLIB_CHECK(trace.traced && trace.warnings.empty());
     SEQLIB_CHECK(trace.text.starts_with("0 g 000000067d\n0 c0 "));
     SEQLIB_CHECK(trace.text.find("\n0 v0 ") != std::string::npos && trace.text.find(" c1 ") == std::string::npos);
-    SEQLIB_CHECK(!listed);
-    SEQLIB_CHECK(error == "no listing of this driver's songs");
+    CheckNoListing(*music, 1);
 }
 
 } // namespace

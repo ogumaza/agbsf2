@@ -74,11 +74,9 @@ void TestSongs()
 {
     const Rom rom = OneNote();
     const std::unique_ptr<Music> music = MakeMusic(rom, Describe(rom));
-    std::string error;
 
     const SongReport report = music->InspectSong(0, ConvertSettings());
     const TraceResult trace = TraceText(*music, 0, 1);
-    const bool listed = music->DumpSong(0, "unused.txt", error);
 
     SEQLIB_REQUIRE_EQ(music->Log().size(), size_t(2));
     SEQLIB_CHECK(music->Log().front() == "Frontline Studios' MOD player");
@@ -88,8 +86,7 @@ void TestSongs()
     SEQLIB_CHECK(trace.traced && trace.warnings.empty());
     SEQLIB_CHECK(trace.text.starts_with("0 g 000001000600010001\n0 c0 02000000"));
     SEQLIB_CHECK(trace.text.find(" c1 ") == std::string::npos);
-    SEQLIB_CHECK(!listed);
-    SEQLIB_CHECK(error == "no listing of this driver's songs");
+    CheckNoListing(*music, 0);
 }
 
 } // namespace

@@ -2,7 +2,8 @@
 
 // Each driver's tests, in konami_test.cpp, rare_test.cpp, quintet_test.cpp, mp2k_test.cpp, rd2_test.cpp,
 // brownie_test.cpp, krawall_test.cpp, ubimilan_test.cpp, logikstate_test.cpp, webfoot_test.cpp,
-// frontline_mod_test.cpp and frontline_xm_test.cpp, and what they share (test_main.cpp).
+// frontline_mod_test.cpp, frontline_xm_test.cpp, engine_software_test.cpp and gax_test.cpp, and what they share
+// (test_main.cpp).
 
 #pragma once
 
@@ -24,6 +25,9 @@ struct TraceResult
 
 // Traces the first `frames` frames of `song` into a temporary file, and returns the file's text with the result.
 TraceResult TraceText(const Music& music, int song, long long frames);
+
+// Checks that `music` writes no listing of `song`: Music::DumpSong() fails with the message that says so.
+void CheckNoListing(const Music& music, int song);
 
 } // namespace agbsf2
 
@@ -117,3 +121,10 @@ namespace agbsf2::engine_software
 void RunTests();
 
 } // namespace agbsf2::engine_software
+
+namespace agbsf2::gax
+{
+
+void RunTests();
+
+} // namespace agbsf2::gax

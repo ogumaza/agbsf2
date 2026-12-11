@@ -3,8 +3,8 @@
 `agbsf2` converts the music of Game Boy Advance games that use Konami's,
 Rare's, Quintet's, Nintendo R&D1's, Nintendo R&D2's, AlphaDream's, Brownie
 Brown's, Ubisoft Milan's, Logik State's, Webfoot Technologies' or Engine
-Software's sound driver, Frontline Studios' MOD or XM-like player, Nintendo's
-MP2K, or Krawall, to MIDI files and SoundFonts.
+Software's sound driver, Shin'en's GAX Sound Engine, Frontline Studios' MOD or
+XM-like player, Nintendo's MP2K, or Krawall, to MIDI files and SoundFonts.
 
 MP2K, often called the "Sappy" engine, is the sound driver in most GBA games.
 Many games use another driver, among them Konami's, Rare's and Quintet's games,
@@ -286,6 +286,25 @@ other builds of the driver. `agbsf2` finds the driver in them and gives an
 error. The sound effects are single samples that the game's code starts, and
 they aren't converted.
 
+### The GAX Sound Engine
+
+* *Crash Bandicoot 2: N-Tranced*. Songs 0-18.
+* *Jazz Jackrabbit*. Songs 0-8.
+* *Crash Bandicoot Purple: Ripto's Rampage*. Songs 0-20.
+* *Crash Nitro Kart*. Songs 0-23.
+* *Rayman Raving Rabbids*. Songs 0-46.
+* *Crash Bandicoot: The Huge Adventure*. Songs 0-18.
+* *Ice Age*. Songs 0-17.
+
+The first five games use builds 3.01 and later of the engine. *Crash
+Bandicoot: The Huge Adventure* uses build 2.01D, and *Ice Age* build 2.11 of
+January 2002. Each song plays at the mixer rate, the music volume and the
+channel volume that the game sets for it. In *Jazz Jackrabbit*, the levels mix
+their music at a lower rate than the menu and the cutscenes. *Ice Age* mixes
+every song at 15769 Hz. Other games with these builds convert at the engine's
+defaults: full volume and the rate in the song's header. The songs of the
+other builds before 3.01 get an error. The sound effects aren't converted.
+
 ### Other games
 
 Detection finds each driver by its code rather than at fixed addresses. Other
@@ -307,7 +326,7 @@ clang-cl. Other platforms and compilers aren't supported.
 You need Git, a C++20 compiler and CMake 3.20 or later. The MIDI and
 SoundFont code comes from seqlib. The PSF container reader, the file and
 console code and the parsing of numbers come from xsflib. The ROM and GSF
-reader and all fifteen sound drivers, with their conversions, come from
+reader and all sixteen sound drivers, with their conversions, come from
 agblib. agblib builds on ntdlib. The four libraries are Git submodules of the
 repository, in `externals/seqlib`, `externals/xsflib`, `externals/ntdlib` and
 `externals/agblib`. There are no other dependencies.
@@ -349,7 +368,8 @@ This writes one `.mid` and one `.sf2` per song to a folder beside the input
 file, with the same name: for example `game/game_00.mid` and
 `game/game_00.sf2`. Pass several files to convert them together. A game with
 more than one sound driver gets the songs of every driver (see
-[Options](#options)).
+[Options](#options)). Where a song's data contains its name and author, as in
+the GAX Sound Engine, the line of each song and `--info` give them.
 
 A song that the game plays in two versions gets a second pair of files.
 Enchanted Riverbank in *Donkey Kong Country 3* gets one for the arrangement
@@ -400,7 +420,7 @@ Each file's results go in a folder next to it, as above.
 | `-n, --name NAME` | base name of the output files (default: input name) |
 | `-s, --songs LIST` | only these songs, e.g. `0,3,7-9` |
 | `-l, --loops N` | play each song's loop N times (default 2) |
-| `-t, --tracks LIST` | only these tracks, e.g. `4-15`; in Konami's driver, 0-3 are the PSG channels and 4 and up the sample voices, in Quintet's, 0-3 are the PSG channels and 4 and 5 the PCM channels, in Brownie Brown's, 0-3 are the music's PSG channels, 4-7 the sound effects' and 8 and up the sample channels, in Ubisoft Milan's, 0-2 are the PSG channels and 9 the kit, in Krawall, the module's channels, 0-31, in Logik State's, the module's channels, 0-7, in Webfoot Technologies', the song's channels, 0-14, in Frontline Studios' players, the module's channels, 0-3, and in Engine Software's, the song's channels, 0-7 |
+| `-t, --tracks LIST` | only these tracks, e.g. `4-15`; in Konami's driver, 0-3 are the PSG channels and 4 and up the sample voices, in Quintet's, 0-3 are the PSG channels and 4 and 5 the PCM channels, in Brownie Brown's, 0-3 are the music's PSG channels, 4-7 the sound effects' and 8 and up the sample channels, in Ubisoft Milan's, 0-2 are the PSG channels and 9 the kit, in Krawall, the module's channels, 0-31, in Logik State's, the module's channels, 0-7, in Webfoot Technologies', the song's channels, 0-14, in Frontline Studios' players, the module's channels, 0-3, in Engine Software's, the song's channels, 0-7, and in the GAX Sound Engine, the song's channels |
 | `--single-sf2` | one SoundFont for all songs (see [Output](#output) for its banks) |
 | `--voice-channels` | MP2K only: a MIDI channel for each of the driver's sound channels instead of each track. Notes then stop where the game cuts them off, but the notes of a track move between channels (see [MIDI from MP2K](#midi-from-mp2k)) |
 | `--psg-exclusive` | MP2K only: an exclusive class for each PSG channel in the SoundFont. A track's next note on a PSG channel then ends the slow release of the note before it. The game cuts that note off there too. A note that another track cuts off still fades out (see [SoundFont from MP2K](#soundfont-from-mp2k)) |
@@ -408,7 +428,7 @@ Each file's results go in a folder next to it, as above.
 | `--fix-driver-bugs` | fix the known bugs of the game's sound driver (default: convert them as the game plays them). No GBA driver has a known bug that the option changes yet: Engine Software's click before the first music is a frame that MIDI and SoundFont can't express, and every conversion leaves it out (see [Engine Software's driver](#engine-softwares-driver-1)) |
 | `--dump` | also write a text listing of every command of each song (`NAME_NN.txt`) |
 | `--info` | print each driver found, with its tables and a list of its songs, then exit. The track count, length and loop reflect the current conversion options. A song that the game plays in two versions gets a line for each |
-| `--driver NAME` | use only `konami`, `rare`, `quintet`, `rd1`, `rd2`, `alphadream`, `brownie`, `ubimilan`, `logikstate`, `webfoot`, `frontline_mod`, `frontline_xm`, `engine_software`, `krawall` or `mp2k`, instead of every driver detection finds |
+| `--driver NAME` | use only `konami`, `rare`, `quintet`, `rd1`, `rd2`, `alphadream`, `brownie`, `ubimilan`, `logikstate`, `webfoot`, `frontline_mod`, `frontline_xm`, `engine_software`, `gax`, `krawall` or `mp2k`, instead of every driver detection finds |
 | `--song-table ADDR`, `--song-count N` | override detection: the address of the song table (hex) and the number of songs. In Nintendo R&D2's driver the address is that of the game's settings for the driver, in Ubisoft Milan's driver that of the sound bank, and in Krawall that of the game's table of modules |
 | `--sample-table ADDR`, `--mix-rate HZ` | override detection in Konami's driver: the address of the sample table (hex) and the mixer rate |
 | `--music-volume N` | Logik State's and Webfoot Technologies' drivers only: play at this music volume, not at the volume that the game sets at its start. The volume goes from 1 to 64 in Logik State's driver, or to 256 for `GBAMOD30` modules, and from 1 to 8 in Webfoot Technologies' driver (see [Accuracy](#accuracy)) |
@@ -418,7 +438,8 @@ Each file's results go in a folder next to it, as above.
 Detection looks for Rare's driver first, then for Quintet's, Nintendo R&D2's,
 Nintendo R&D1's, AlphaDream's, MP2K, Brownie Brown's, Krawall, Ubisoft
 Milan's, Logik State's and Webfoot Technologies' drivers, Frontline Studios'
-two players and Engine Software's driver. It finds these by their code alone.
+two players, Engine Software's driver and the GAX Sound Engine. It finds these
+by their code or their text alone.
 Konami's driver comes last.
 
 If a game has several drivers, the songs of each are converted. The files of
@@ -1662,6 +1683,57 @@ added in an editor, plays each instrument at a steady level. With
 `--single-sf2`, the presets of all the songs are numbered together, in the
 order the songs first play them, with 128 to a bank.
 
+### MIDI from the GAX Sound Engine
+
+Each song becomes a MIDI file. Each MIDI file has a conductor track for tempo
+and loop markers, plus a track for every channel of the song that plays
+notes. Tracks are named `Channel 1` and up.
+
+A step of a pattern takes 120 MIDI ticks, and the tempo gives it its length.
+The engine counts steps in frames, and each frame falls on the tick nearest
+its place in its step. `--frame-timing` changes nothing.
+
+A note starts where its channel starts a wave: at a note of a step, or at a
+row of the instrument's performance list that starts a wave. It ends where
+the channel stops the wave or starts another. A note takes the key nearest the
+pitch of the channel, and a pitch bend gives the rest. At each frame, the
+level of the channel sets its expression (CC11). The level is the product of
+the envelope, the volume of the performance list, the step's volume, the
+channel's volume, the music volume and the song's volume. The mixer plays one
+channel of sound for both sides, and every note stays in the centre. *Crash
+Bandicoot Purple* and *Crash Nitro Kart* raise the music volume from 0 over
+the first 16 frames of each song, and *Ice Age* over the first 33. The
+expression follows the rise.
+
+A loop is detected when a place in the pattern tables and a step come back
+with the same speed. The MIDI file marks it with `loopStart` and `loopEnd`.
+In a song whose music volume rises, the loop starts at the first step after
+the rise. A song whose speed falls to 0 stops its steps. It ends without a
+loop, at the first frame in which no channel sounds, or 10 seconds after the
+last change that its notes make to a sound that holds. A vibrato, or an
+envelope or performance list that keeps cycling, doesn't count as a change.
+
+### SoundFont from the GAX Sound Engine
+
+Each song's SoundFont has a preset for each wave and point that its notes
+start from. A sample is named `Sample` and the number of its wave. The samples
+are the game's 8-bit waves, unsigned from build 3.0 on and signed before it,
+widened to 16 bits, with the loops of their wave settings. A loop that plays
+forwards and backwards is written out both ways. The rate of each sample puts
+the engine's note 0x32 on key 60, with the fine tune of the wave setting.
+
+A wave setting can move a window through the wave, frame by frame. The window
+is part of the instrument's sound. Each pitch at which a note starts such a
+wave gets a sample of its own: the points that the mixer reads while the
+window moves at that pitch, as long as the longest such note or one cycle of
+the window. The sample loops over the cycle only where a note lasts longer
+than the cycle.
+
+The zones contain no volume envelope. The engine steps its envelopes each
+frame, and the MIDI file plays them through the expression of each note. With
+`--single-sf2`, the presets of all the songs are numbered together, in the
+order the songs first play them, with 128 to a bank.
+
 ### Sequence listing (`--dump`)
 
 The listing shows every track command with its address, raw bytes and
@@ -2197,6 +2269,41 @@ SoundFonts.
   plays that frame silent. The conversion starts at the song's first frame,
   with or without `--fix-driver-bugs`.
 
+### The GAX Sound Engine
+
+* **Mixer character.** The mixer plays each point of a wave without
+  interpolation, keeps 8 bits of the sum of the channels and clips it. The
+  files play the sum unclipped, and a SoundFont player interpolates and plays
+  the same waves more cleanly. Played by FluidSynth 2.6.3, the 157 songs of the
+  seven games are within 1 dB of what mGBA 0.11.0 plays in 90.5% of the 50 ms
+  windows, and within 3 dB in 98.8%. FluidSynth rendered them with its reverb
+  and chorus on. It applies 0.4 of the attenuation of a zone, and it plays
+  every note 1.5 dB louder than the SoundFont specifies (see
+  [FluidSynth](#fluidsynth)). From 8 kHz up, the files are 2 to 22 dB quieter
+  than mGBA. mGBA holds each point of the mixer's output, and the hold adds
+  images above the mixer's band.
+* **Loud songs.** A song's volume and the music volume can play a voice above
+  a sample's full scale. In *Crash Bandicoot: The Huge Adventure* and *Ice
+  Age*, so can the gain of the output stage. No zone, modulator or controller
+  can do that. Such a song converts with every level lower by one constant,
+  and its loudest voice plays at full scale. The balance and the envelopes
+  stay as they are.
+* **Moving windows.** The sample of a moving window keeps the pace of the
+  window at the note's first pitch. A slide, a vibrato or a bend during the
+  note changes how fast the window moves in the file, where the game moves it
+  by frames.
+* **Echo.** A song can put the engine's echo on its first channels. No MIDI
+  message or SoundFont generator sets an echo, so 13 songs of three of the
+  seven games play without it in the MIDI and SoundFont files: song 10 of
+  *Crash Bandicoot 2: N-Tranced*, songs 6, 7, 8 and 12 of *Crash Bandicoot:
+  The Huge Adventure* and songs 9 and 11 to 17 of *Ice Age*. GSF rips of the
+  games play the echo, because they run the game's code. Played by FluidSynth
+  2.6.3, with the departures that "Mixer character" names, those 13 songs are
+  within 1 dB of what mGBA 0.11.0 plays in 66% of the 50 ms windows, and the
+  other 144 songs in 93%.
+* **Sound effects.** The engine plays its sound effects through the same
+  instruments, from a set that the game passes. They aren't converted.
+
 ### FluidSynth
 
 The SoundFont output follows the specification, apart from the attenuation of
@@ -2243,17 +2350,21 @@ off.
 `docs/konami.md`, `docs/rare.md`, `docs/quintet.md`, `docs/rd1.md`,
 `docs/rd2.md`, `docs/alphadream.md`, `docs/mp2k.md`, `docs/brownie.md`,
 `docs/krawall.md`, `docs/ubimilan.md`, `docs/logikstate.md`,
-`docs/webfoot.md`, `docs/frontline_mod.md`, `docs/frontline_xm.md` and
-`docs/engine_software.md` document the drivers and their data formats in full, including how the tool
+`docs/webfoot.md`, `docs/frontline_mod.md`, `docs/frontline_xm.md`,
+`docs/engine_software.md` and `docs/gax.md` document the drivers and their data formats in full, including how the tool
 locates them. The code of the drivers comes from agblib. A folder for each
 driver in `src/` connects it to the interface in `src/music.h`.
+
+## Credits
+
+The credits for the code that agbsf2 builds on are in the READMEs of its libraries.
 
 ## License
 
 `agbsf2` is released under the MIT License (see `LICENSE`). The libraries that
 it builds on have these licenses:
 
-* **agblib** (MIT License) contains the ROM and GSF reader and all fifteen
+* **agblib** (MIT License) contains the ROM and GSF reader and all sixteen
   sound drivers, with their conversions. Its notice is in
   `externals/agblib/LICENSE`.
 * **ntdlib** (MIT License) is the library that agblib builds on. Its notice is

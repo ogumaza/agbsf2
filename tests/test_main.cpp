@@ -55,6 +55,7 @@ std::vector<DriverCase> DriverCases()
         {Driver::kFrontlineMod, "frontline_mod", unknown("no Frontline Studios MOD player found")},
         {Driver::kFrontlineXm, "frontline_xm", unknown("no Frontline Studios XM-like player found")},
         {Driver::kEngineSoftware, "engine_software", unknown("no Engine Software sound driver found")},
+        {Driver::kGax, "gax", unknown("no GAX Sound Engine found")},
     };
 }
 
@@ -78,8 +79,8 @@ void TestNoDriver()
     SEQLIB_CHECK(
         any ==
         "no Konami, Rare, Quintet, Nintendo R&D1, Nintendo R&D2, AlphaDream, Brownie Brown, Ubisoft Milan, "
-        "Logik State, Webfoot Technologies, Engine Software, Frontline Studios MOD or XM-like, Krawall or MP2K "
-        "sound driver found" +
+        "Logik State, Webfoot Technologies, Engine Software, GAX, Frontline Studios MOD or XM-like, Krawall or "
+        "MP2K sound driver found" +
             std::string(kUnknown));
     for (const DriverCase& c : DriverCases())
     {
@@ -127,6 +128,7 @@ int Run()
     frontline_mod::RunTests();
     frontline_xm::RunTests();
     engine_software::RunTests();
+    gax::RunTests();
 
     std::printf("%d checks, %d failures\n", seqlib::testing::checks, seqlib::testing::failures);
 
@@ -159,6 +161,15 @@ TraceResult TraceText(const Music& music, int song, long long frames)
     std::fclose(out);
 
     return result;
+}
+
+void CheckNoListing(const Music& music, int song)
+{
+    std::string error;
+    const bool listed = music.DumpSong(song, "unused.txt", error);
+
+    SEQLIB_CHECK(!listed);
+    SEQLIB_CHECK(error == "no listing of this driver's songs");
 }
 
 } // namespace agbsf2

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 // Converts the music of GBA games with Konami's, Rare's, Quintet's, Nintendo R&D1's, Nintendo R&D2's, AlphaDream's,
-// Brownie Brown's, Ubisoft Milan's, Logik State's, Webfoot Technologies' or Engine Software's sound driver, one of
-// Frontline Studios' two players, Nintendo's MP2K or Krawall, to MIDI files and SoundFonts.
+// Brownie Brown's, Ubisoft Milan's, Logik State's, Webfoot Technologies' or Engine Software's sound driver, the GAX
+// Sound Engine, one of Frontline Studios' two players, Nintendo's MP2K or Krawall, to MIDI files and SoundFonts.
 
 #include <algorithm>
 #include <cmath>
@@ -53,10 +53,10 @@ void Usage(FILE* f)
                  "to a MIDI file and a matching SoundFont, for games whose music uses Konami's,\n"
                  "Rare's, Quintet's, Nintendo R&D1's, Nintendo R&D2's, AlphaDream's, Brownie\n"
                  "Brown's, Ubisoft Milan's, Logik State's, Webfoot Technologies' or Engine\n"
-                 "Software's sound driver, one of Frontline Studios' two players, Nintendo's MP2K\n"
-                 "or Krawall. A game with more than one of them has each one's songs converted.\n"
-                 "The results go in a folder beside the input file, with the same name. You can\n"
-                 "also drop files on the program.\n"
+                 "Software's sound driver, the GAX Sound Engine, one of Frontline Studios' two\n"
+                 "players, Nintendo's MP2K or Krawall. A game with more than one of them has each\n"
+                 "one's songs converted. The results go in a folder beside the input file, with\n"
+                 "the same name. You can also drop files on the program.\n"
                  "\n"
                  "options:\n"
                  "  -o, --output DIR      output directory (default: <file's folder>/<base name>)\n"
@@ -70,12 +70,12 @@ void Usage(FILE* f)
                  "                        Brown's, 0-3 are the music's PSG channels, 4-7 the sound\n"
                  "                        effects' and 8 and up the sample channels, in Ubisoft\n"
                  "                        Milan's, 0-2 are the PSG channels and 9 the kit, in\n"
-                 "                        Krawall, the module's channels, 0-31, in Logik\n"
-                 "                        State's, the module's channels, 0-7, in Webfoot\n"
-                 "                        Technologies', the song's channels, 0-14, in\n"
-                 "                        Frontline Studios' players, the module's channels,\n"
-                 "                        0-3, and in Engine Software's, the song's channels,\n"
-                 "                        0-7)\n"
+                 "                        Krawall, the module's channels, 0-31, in Logik State's,\n"
+                 "                        the module's channels, 0-7, in Webfoot Technologies',\n"
+                 "                        the song's channels, 0-14, in Frontline Studios'\n"
+                 "                        players, the module's channels, 0-3, in Engine\n"
+                 "                        Software's, the song's channels, 0-7, and in the GAX\n"
+                 "                        Sound Engine, the song's channels)\n"
                  "      --single-sf2      write one SoundFont for all songs\n"
                  "      --voice-channels  give each of the driver's sound channels a MIDI channel\n"
                  "                        (MP2K), so that notes stop where the game cuts them\n"
@@ -97,8 +97,8 @@ void Usage(FILE* f)
                  "                        exit\n"
                  "      --driver NAME     use only konami, rare, quintet, rd1, rd2, alphadream,\n"
                  "                        brownie, ubimilan, logikstate, webfoot, frontline_mod,\n"
-                 "                        frontline_xm, engine_software, krawall or mp2k, instead\n"
-                 "                        of every driver detection finds\n"
+                 "                        frontline_xm, engine_software, gax, krawall or mp2k,\n"
+                 "                        instead of every driver detection finds\n"
                  "      --song-table ADDR    use this song table address (hex; in Nintendo R&D2's\n"
                  "                           driver, the address of the game's settings for it,\n"
                  "                           in Ubisoft Milan's, the sound bank, and in Krawall,\n"
@@ -164,7 +164,9 @@ void Usage(FILE* f)
                  "                        hex, when they change; in Engine Software's, the order,\n"
                  "                        row, tick, speed, tempo, pattern delay, music volume\n"
                  "                        and samples a tick (frame g) and each music channel's\n"
-                 "                        record (frame c0), in hex, when they change\n"
+                 "                        record (frame c0), in hex, when they change; in the GAX\n"
+                 "                        Sound Engine, the player's variables (frame g) and each\n"
+                 "                        channel's record (frame c0), in hex, when they change\n"
                  "      --trace-frames N  frames to trace (default: 3000)\n"
                  "  -q, --quiet           only print warnings and errors\n"
                  "  -h, --help            show this help\n"
@@ -441,7 +443,7 @@ std::optional<int> ParseArgs(const std::vector<std::string>& args, Options& o)
             {
                 OptionError(
                     "--driver needs konami, rare, quintet, rd1, rd2, alphadream, brownie, ubimilan, logikstate, "
-                    "webfoot, frontline_mod, frontline_xm, engine_software, krawall or mp2k");
+                    "webfoot, frontline_mod, frontline_xm, engine_software, gax, krawall or mp2k");
                 return 2;
             }
         }
@@ -562,10 +564,28 @@ std::string TimeString(double seconds)
     return b;
 }
 
+// Returns a song's name and author from its data, as `  "name" by author`, or an empty string for a song without them.
+std::string SongText(const SongReport& r)
+{
+    if (r.title.empty() && r.author.empty())
+    {
+        return "";
+    }
+
+    std::string text = "  \"" + r.title + "\"";
+    if (!r.author.empty())
+    {
+        text += " by " + r.author;
+    }
+
+    return text;
+}
+
 // Prints the --info report: the ROM's title, then each driver that the game has. The part of a driver gives its
-// detection log and warnings, then each song's data address, its count of tracks that play notes, its length and its
-// loop points. The current conversion options set the lengths and the loops. The drivers come in the order that
-// detection finds them. With --driver, --song-table or --song-count, there's only one.
+// detection log and warnings, then each song's data address, its count of tracks that play notes, its length, its
+// loop points, and its name and author where the song's data contains them. The current conversion options set the
+// lengths and the loops. The drivers come in the order that detection finds them. With --driver, --song-table or
+// --song-count, there's only one.
 void PrintInfo(const Rom& rom, const std::vector<FoundMusic>& drivers, const std::vector<std::string>& unread,
                const Options& o)
 {
@@ -615,8 +635,8 @@ void PrintInfo(const Rom& rom, const std::vector<FoundMusic>& drivers, const std
                 }
 
                 const std::string named = versions[v].name.empty() ? "" : "  (" + versions[v].name + ")";
-                std::printf("  %3d  0x%08X  %6d  %-9s  %s%s\n", s, unsigned(r.address), r.tracks,
-                            TimeString(r.seconds).c_str(), loop.c_str(), named.c_str());
+                std::printf("  %3d  0x%08X  %6d  %-9s  %s%s%s\n", s, unsigned(r.address), r.tracks,
+                            TimeString(r.seconds).c_str(), loop.c_str(), named.c_str(), SongText(r).c_str());
                 for (const std::string& w : r.warnings)
                 {
                     std::printf("       warning: %s\n", w.c_str());
@@ -652,8 +672,8 @@ int Trace(const Music& music, const Options& o)
 }
 
 // Reports the conversion result, including songs skipped because they make no sound. `song_label` comes before the
-// song's number. `version` comes after it: a space and the name of the song's version, or nothing. `tracks_chosen` is
-// true when --tracks chose the tracks.
+// song's number. `version` comes after it: a space and the name of the song's version, or nothing. The song's name and
+// author come last, where its data contains them. `tracks_chosen` is true when --tracks chose the tracks.
 void ReportSong(const std::string& song_label, int song, const std::string& version, const SongReport& r,
                 bool tracks_chosen)
 {
@@ -672,9 +692,9 @@ void ReportSong(const std::string& song_label, int song, const std::string& vers
 
     const std::string midi = Utf8(PathFromUtf8(r.midi_path).filename());
     const std::string sf2 = r.sf2_path.empty() ? "" : ", " + Utf8(PathFromUtf8(r.sf2_path).filename());
-    std::printf("%s %2d%s: %s%s, %d track%s, %.1f BPM -> %s%s\n", song_label.c_str(), song, version.c_str(),
+    std::printf("%s %2d%s: %s%s, %d track%s, %.1f BPM -> %s%s%s\n", song_label.c_str(), song, version.c_str(),
                 TimeString(r.seconds).c_str(), loop.c_str(), r.tracks, r.tracks == 1 ? "" : "s", r.bpm, midi.c_str(),
-                sf2.c_str());
+                sf2.c_str(), SongText(r).c_str());
 }
 
 // The songs that the conversion of a file has dealt with so far.

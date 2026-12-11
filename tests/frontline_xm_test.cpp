@@ -87,11 +87,9 @@ void TestSongs()
     uint32_t module = 0;
     const Rom rom = OneNote(module);
     const std::unique_ptr<Music> music = MakeMusic(rom, Describe(rom, module));
-    std::string error;
 
     const SongReport report = music->InspectSong(0, ConvertSettings());
     const TraceResult trace = TraceText(*music, 0, 4);
-    const bool listed = music->DumpSong(0, "unused.txt", error);
 
     const uint32_t triangle = rom.U32(rom.U32(module + agblib::frontline_xm::kHeaderInstruments) + 4 * cart::kTriangle);
     SEQLIB_REQUIRE_EQ(music->Log().size(), size_t(2));
@@ -102,8 +100,7 @@ void TestSongs()
     SEQLIB_CHECK(trace.traced && trace.warnings.empty());
     SEQLIB_CHECK(trace.text.starts_with("0 g 000001037d4100\n"));
     SEQLIB_CHECK(trace.text.find("\n3 c0 " + WordHex(triangle)) != std::string::npos);
-    SEQLIB_CHECK(!listed);
-    SEQLIB_CHECK(error == "no listing of this driver's songs");
+    CheckNoListing(*music, 0);
 }
 
 } // namespace
