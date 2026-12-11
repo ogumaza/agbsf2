@@ -695,6 +695,10 @@ void ReportSong(const std::string& song_label, int song, const std::string& vers
     std::printf("%s %2d%s: %s%s, %d track%s, %.1f BPM -> %s%s%s\n", song_label.c_str(), song, version.c_str(),
                 TimeString(r.seconds).c_str(), loop.c_str(), r.tracks, r.tracks == 1 ? "" : "s", r.bpm, midi.c_str(),
                 sf2.c_str(), SongText(r).c_str());
+    for (const auto& [what, notes] : r.approximations)
+    {
+        std::printf("      approximated: %s (%u)\n", what.c_str(), unsigned(notes));
+    }
 }
 
 // The songs that the conversion of a file has dealt with so far.

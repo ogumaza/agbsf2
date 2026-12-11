@@ -194,6 +194,13 @@ A song whose volume and music volume play a voice above a sample's full scale
 converts with every level lower by one constant. In the builds before 3.0, the
 output stage's gain counts too. The loudest voice then plays at full scale,
 and the balance and the envelopes stay as they are. Where the output stage
-clips a sum, the files play it unclipped. They leave out the echo. The
+clips a sum, the files play it unclipped.
+
+The channels that play into the echo send to CC91: 8 for each 16th of the
+levels of the taps that play, at most 127. The other channels send 0. A file
+with a note on such a channel starts with General MIDI 2's Reverb Type and
+Reverb Time. The time is that of the echo's recursion in floating point on an
+impulse: the time in which it falls by 60 dB. The driver's 16-bit line keeps
+the same decay. A player's reverb stands in for the separate repeats. The
 README's [Accuracy](../README.md#accuracy) lists what the files play other
 than the game.

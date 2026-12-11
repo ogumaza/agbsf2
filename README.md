@@ -547,6 +547,30 @@ length of the quarter note so that the stretch before ends on the beat. The
 next stretch reuses the length of an earlier stretch with the same beat, if
 there is one. Otherwise it starts with the adjusted length.
 
+### Reverb time
+
+Four of the drivers send their notes through an echo of the mixer's output:
+MP2K's reverb, or the echo of Camelot's mixer in *Golden Sun: The Lost Age*
+and *Mario Tennis: Power Tour*, the echo buses of Konami's driver, the echo of
+Nintendo R&D1's mixer, and the echo of the GAX Sound Engine. The MIDI files
+send those notes to CC91. A file with such a note starts with two
+General MIDI 2 messages, Reverb Type (Large Hall) and Reverb Time: the time in
+which the echo falls by 60 dB. agbsf2 works the time out from a run of the
+driver's echo in floating point on an impulse. MP2K's reverb repeats the
+mixer's buffer a pass later, so its time follows the song's reverb and the
+mixer's rate: at 13,379 Hz, a reverb of 50 gives 0.75 s. Konami's echo repeats
+after its delay at its feedback: a feedback of 127 with the longest delay
+gives 1.9 s. Where a Konami song changes the echo, the file gives the new time
+at that point. The GAX echo repeats after its tap's delay at the tap's level:
+in *Ice Age*, 125 ms at 7/16 gives 1.0 s. Message values stop at 0.37 s, and a
+shorter echo plays at that time.
+
+The console rounds the echo to its 8-bit samples on every pass, so the
+echo's tail falls silent sooner than the time says: after a quiet note, an
+MP2K reverb of 50 is gone after about four repeats. The GAX echo keeps
+16-bit sums, and its tail lasts as long as the time says. agbsf2 reports the
+echo and its time as approximations of each song that sends to it.
+
 ### MIDI from Konami's driver
 
 Each MIDI file has a conductor track and one track per game track that plays
@@ -567,7 +591,7 @@ The game's controls map to MIDI like this:
 | note | note on/off; velocity is always 127 |
 | volume and pan | CC11 (expression) for loudness, CC10 for pan (see below) |
 | pitch bend, vibrato | pitch bend, with the bend range set per channel by RPN 0 |
-| echo | CC91 (reverb send) on the voices routed to it |
+| echo | CC91 (reverb send) on the voices routed to it, with the echo's time (see [Reverb time](#reverb-time)) |
 | instrument changes | program changes |
 
 In the game, the volume can change during a note. CC11 can follow such
@@ -818,7 +842,7 @@ are slowed down by 0.46% to match the frame rate of the GBA.
 | `VOICE` | program change, with the voice's number |
 | `VOL`, `PAN` | CC11 (expression) for loudness and CC10 for pan (see below) |
 | `BEND`, `BENDR`, `TUNE`, `KEYSH`, vibrato | pitch bend, with the bend range set per channel by RPN 0 |
-| the song's reverb | CC91 (reverb send) |
+| the song's reverb | CC91 (reverb send), with the reverb's time (see [Reverb time](#reverb-time)) |
 
 The driver computes the level of each side from the volume and pan of the
 track. Together, CC11 and CC10 give those levels under the constant-power pan
@@ -1356,7 +1380,8 @@ track. The conversion writes a track for each channel that plays notes, on the
 melodic MIDI channels in order. Each track starts with the bank of the song
 and its first program, CC7 at 127, the CC91 of the first note and CC93 at 0.
 The mixer echoes every sample note, and those notes send the level of the echo
-to CC91. PSG notes play outside the mixer and send 0. The level and pan of the
+to CC91, with the echo's time (see [Reverb time](#reverb-time)). PSG notes play
+outside the mixer and send 0. The level and pan of the
 channel go to CC11 and CC10 where the driver changes them, and its bend and
 pitch LFO to the pitch wheel. The driver plays a PSG note on the left side,
 both sides or the right side, by the CC10 of the channel. The conversion
@@ -1712,6 +1737,11 @@ the rise. A song whose speed falls to 0 stops its steps. It ends without a
 loop, at the first frame in which no channel sounds, or 10 seconds after the
 last change that its notes make to a sound that holds. A vibrato, or an
 envelope or performance list that keeps cycling, doesn't count as a change.
+
+A song can put the engine's echo on its first channels. Those channels send
+to CC91: 8 for each 16th of the levels of the echo's taps, at most 127. The
+other channels send 0. The file starts with the echo's time (see
+[Reverb time](#reverb-time)).
 
 ### SoundFont from the GAX Sound Engine
 
@@ -2275,7 +2305,7 @@ SoundFonts.
   interpolation, keeps 8 bits of the sum of the channels and clips it. The
   files play the sum unclipped, and a SoundFont player interpolates and plays
   the same waves more cleanly. Played by FluidSynth 2.6.3, the 157 songs of the
-  seven games are within 1 dB of what mGBA 0.11.0 plays in 90.5% of the 50 ms
+  seven games are within 1 dB of what mGBA 0.11.0 plays in 90.6% of the 50 ms
   windows, and within 3 dB in 98.8%. FluidSynth rendered them with its reverb
   and chorus on. It applies 0.4 of the attenuation of a zone, and it plays
   every note 1.5 dB louder than the SoundFont specifies (see
@@ -2292,15 +2322,20 @@ SoundFonts.
   window at the note's first pitch. A slide, a vibrato or a bend during the
   note changes how fast the window moves in the file, where the game moves it
   by frames.
-* **Echo.** A song can put the engine's echo on its first channels. No MIDI
-  message or SoundFont generator sets an echo, so 13 songs of three of the
-  seven games play without it in the MIDI and SoundFont files: song 10 of
-  *Crash Bandicoot 2: N-Tranced*, songs 6, 7, 8 and 12 of *Crash Bandicoot:
-  The Huge Adventure* and songs 9 and 11 to 17 of *Ice Age*. GSF rips of the
-  games play the echo, because they run the game's code. Played by FluidSynth
-  2.6.3, with the departures that "Mixer character" names, those 13 songs are
-  within 1 dB of what mGBA 0.11.0 plays in 66% of the 50 ms windows, and the
-  other 144 songs in 93%.
+* **Echo.** A song can put the engine's echo on its first channels: song 10
+  of *Crash Bandicoot 2: N-Tranced*, songs 6, 7, 8 and 12 of *Crash Bandicoot:
+  The Huge Adventure* and songs 9 and 11 to 17 of *Ice Age*. No MIDI message
+  or SoundFont generator sets an echo. The files send those channels to the
+  synth's reverb at the echo's level and time (see
+  [Reverb time](#reverb-time)), and the reverb plays a smooth tail in place of
+  the echo's separate repeats. The echoes of the two Crash Bandicoot games are
+  shorter than the 0.37 s that the message can store. Played by BASSMIDI
+  2.4.16, with its defaults, the 13 songs are within 1 dB of what mGBA 0.11.0
+  plays in 67% of the 50 ms windows, and over 3 dB off in 4.7%. Played by
+  FluidSynth 2.6.3, which ignores the reverb time, they're within 1 dB in 67%
+  and over 3 dB off in 5.1%. Both figures include the departures that "Mixer
+  character" names. The other 144 songs are within 1 dB in 93% under
+  FluidSynth.
 * **Sound effects.** The engine plays its sound effects through the same
   instruments, from a set that the game passes. They aren't converted.
 
@@ -2329,6 +2364,13 @@ Another departure affects the MP2K conversions with `--voice-channels`:
   at once. agbsf2 keeps the All Sound Off where the game cuts the note off.
 
 ### BASSMIDI
+
+BASSMIDI 2.4.16 follows the Reverb Time message. At 1 kHz, its reverb falls in
+that time. Over all frequencies, it falls in 0.86 to 0.97 of the time. The
+Reverb Type message before it silences a reverb that still rings. A player
+that sends it again at the start of a loop cuts the tail there. TiMidity++
+2.15 follows both messages, but reads the time on another scale. FluidSynth
+2.6.3 ignores both, and its reverb keeps one time.
 
 BASSMIDI 2.4.16 applies only some of the modulators in a SoundFont. It
 ignores the modulators from key pressure and the pitch wheel:
