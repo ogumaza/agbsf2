@@ -22,7 +22,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
@@ -30,9 +30,11 @@ jobs:
           - name: macOS ARM64
             os: macos-15
             cmake-args: -DAGBSF2_BUILD_TESTS=OFF
+            timeout: 60
           - name: Windows x86-64 clang-cl
             os: windows-2025
             cmake-args: -A x64 -T ClangCL
+            timeout: 30
     steps:
       - uses: actions/checkout@v7
         with:
